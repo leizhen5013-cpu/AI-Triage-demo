@@ -1,0 +1,9 @@
+{
+  "name": "诊前通 · 北医三院 × 海淀医院医联体诊前助手",
+  "short_name": "诊前通",
+  "description": "AI 诊前病史整理与北医三院×海淀医院医联体智能分诊助手",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#ffffff"
+}

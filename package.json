@@ -1,0 +1,16 @@
+{
+  "name": "triage-v2-puth-haidian",
+  "version": "2.0.0",
+  "description": "AI 诊前沟通与医联体智能分诊助手（北医三院 + 海淀医院真实知识库版）",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "eval": "node eval/run_eval.js",
+    "eval:llm": "EVAL_USE_LLM=true node eval/run_eval.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}

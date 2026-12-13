@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta property="og:title" content="诊前通 · 北医三院 × 海淀医院 AI 诊前助手" />
+  <meta property="og:description" content="AI 诊前沟通、30 秒医生版标准摘要与北医三院×海淀医院医联体精准分诊" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>诊前通 · 北医三院 × 海淀医院医联体诊前助手</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">诊前通</span>
+          <span class="brand-divider">/</span>
+          <span class="brand-sub">北医三院 · 海淀医院医联体</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="主导航">
+        <button class="nav-tab active" data-tab="chat">诊前问诊</button>
+        <button class="nav-tab" data-tab="report" id="tab-report-btn">摘要与分诊</button>
+        <button class="nav-tab" data-tab="kb">医院知识库</button>
+        <button class="nav-tab" data-tab="eval">AI 评测</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="engine-status" id="engine-pill">
+          <span class="status-dot"></span>
+          <span class="status-text">检测中</span>
+        </span>
+        <button class="btn-outline btn-sm" id="open-api-modal">模型配置</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 克制的医疗边界声明 -->
+    <div class="notice-strip">
+      <span class="notice-label">临床边界</span>
+      <span>本系统仅提供诊前病史整理、医联体分诊参考与就诊准备提示，不提供医学诊断或处方建议。急危重症请立即拨打 120 或前往急诊。</span>
+    </div>
+
+    <!-- ==================== 视图 1：诊前问诊 ==================== -->
+    <section id="view-chat" class="view active">
+      <div class="chat-layout">
+        <!-- 左侧：对话主区 -->
+        <div class="card chat-panel">
+          <div class="panel-header">
+            <div>
+              <h1>诊前沟通问诊</h1>
+              <p class="subtitle">描述您的不适，系统将追问关键临床维度并整理给医生的 30 秒标准摘要</p>
+            </div>
+            <button class="btn-ghost btn-sm" id="btn-reset-chat">清空重来</button>
+          </div>
+
+          <div class="quick-cases">
+            <span class="quick-label">典型场景</span>
+            <button class="chip" data-case="昨天打篮球急停变向扭到右膝盖了，当时听到啪一声，现在有点肿，走路感觉膝盖打软发飘">运动扭伤膝盖</button>
+            <button class="chip" data-case="我从昨晚开始先是胃周围痛，今天转移到右下腹痛，按下去更疼，还有点发烧38.2度，想吐">转移性右下腹痛</button>
+            <button class="chip" data-case="最近两周总是吃完饭胃胀反酸烧心，以前没查过幽门螺杆菌，想找个排队少的医院查一下">胃胀反酸初查</button>
+            <button class="chip" data-case="最近体检报告显示空腹血糖偏高还有尿酸高，另外偶尔乏力，不知道该先挂哪个科">体检多项异常</button>
+            <button class="chip chip-alert" data-case="突然胸口剧烈压榨性胸痛，大汗淋漓，喘不上气">急诊红线测试</button>
+          </div>
+
+          <div id="chat-log" class="chat-log"></div>
+
+          <!-- 手机端专属吸底快速生成条（大拇指直达，无需翻找侧边栏） -->
+          <div class="mobile-triage-bar" id="mobile-triage-bar">
+            <span class="mobile-slot-summary" id="mobile-slot-summary">临床信息采集 0/4</span>
+            <button type="button" class="btn-primary btn-sm" id="btn-generate-triage-mobile" disabled>
+              生成摘要与分诊
+            </button>
+          </div>
+
+          <form id="chat-form" class="chat-input-bar">
+            <textarea
+              id="chat-input"
+              rows="2"
+              placeholder="请描述哪里不舒服、持续多久、有无伴随症状（Enter 发送，Shift+Enter 换行）"
+            ></textarea>
+            <button type="submit" class="btn-primary" id="btn-send">发送</button>
+          </form>
+        </div>
+
+        <!-- 右侧：临床采集进度 + 分级诊疗偏好 -->
+        <aside class="side-panel">
+          <div class="card">
+            <div class="section-eyebrow">STEP 01</div>
+            <h3>信息采集完整度</h3>
+            <p class="muted small">关键维度越清晰，生成的诊前病史摘要越贴近医生问诊逻辑</p>
+            <ul class="slot-list" id="slot-list">
+              <li data-slot="chief_complaint"><span class="slot-indicator"></span>核心主诉</li>
+              <li data-slot="duration"><span class="slot-indicator"></span>起病时间与持续时长</li>
+              <li data-slot="symptom_detail"><span class="slot-indicator"></span>部位、性质与伴随症状</li>
+              <li data-slot="history_or_meds"><span class="slot-indicator"></span>既往史、过敏史或用药</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <div class="section-eyebrow">STEP 02</div>
+            <h3>医联体分诊策略</h3>
+            <p class="muted small">海淀医院为北医三院海淀院区，支持同质化诊疗与双向转诊</p>
+            <div class="pref-group" id="pref-group">
+              <label class="pref-option active">
+                <input type="radio" name="preference" value="balanced" checked />
+                <div>
+                  <strong>医联体智能均衡</strong>
+                  <span>疑难及王牌专科路由北医三院，常见初诊分流海淀医院</span>
+                </div>
+              </label>
+              <label class="pref-option">
+                <input type="radio" name="preference" value="fast" />
+                <div>
+                  <strong>优先就诊效率</strong>
+                  <span>优先匹配海淀医院对应科室，减少候诊与检查等待</span>
+                </div>
+              </label>
+              <label class="pref-option">
+                <input type="radio" name="preference" value="specialist" />
+                <div>
+                  <strong>优先国家级专科</strong>
+                  <span>优先匹配北医三院重点学科与权威专家方向</span>
+                </div>
+              </label>
+            </div>
+
+            <button class="btn-primary btn-block" id="btn-generate-triage" disabled>
+              生成诊前摘要与分诊方案
+            </button>
+            <p class="muted tiny center" id="triage-hint" style="margin-top:8px;">完成至少 1 轮症状描述即可生成</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 2：诊前摘要与分诊方案 ==================== -->
+    <section id="view-report" class="view">
+      <div id="report-empty" class="card empty-state">
+        <h2>尚未生成诊前摘要</h2>
+        <p class="muted">请先在「诊前问诊」中描述您的症状，系统将为您生成医生版摘要与医联体分诊建议。</p>
+        <button class="btn-primary" id="btn-back-chat" style="margin-top:16px;">前往诊前问诊</button>
+      </div>
+
+      <div id="report-content" class="hidden">
+        <div id="report-emergency-banner" class="emergency-banner hidden"></div>
+
+        <!-- 顶部：医生版 30 秒摘要 + 就诊准备提示 -->
+        <div class="report-top-grid">
+          <div class="card">
+            <div class="panel-header">
+              <div>
+                <div class="section-eyebrow">FOR PHYSICIAN · 30s HANDOFF</div>
+                <h2>标准诊前病史摘要</h2>
+              </div>
+              <button class="btn-outline btn-sm" id="btn-copy-brief">复制摘要</button>
+            </div>
+
+            <div class="handoff-box">
+              <div class="handoff-label">诊室口述版</div>
+              <p id="brief-handoff"></p>
+            </div>
+
+            <dl class="brief-dl" id="brief-dl"></dl>
+          </div>
+
+          <div class="card">
+            <div class="panel-header">
+              <div>
+                <div class="section-eyebrow">FOR PATIENT · PRE-VISIT CHECKLIST</div>
+                <h2>就诊准备与防遗漏提示</h2>
+              </div>
+            </div>
+            <ul class="prep-list" id="prep-list"></ul>
+          </div>
+        </div>
+
+        <!-- 医联体分级策略 -->
+        <div class="card alliance-card">
+          <div class="alliance-header">
+            <div class="section-eyebrow" style="margin:0;">ALLIANCE TRIAGE RATIONALE</div>
+            <span class="muted tiny" id="report-mode-badge"></span>
+          </div>
+          <p id="alliance-summary"></p>
+        </div>
+
+        <!-- 真实科室与专家推荐 -->
+        <div class="section-title-row">
+          <div>
+            <h2>科室与专家匹配建议</h2>
+            <p class="muted small">所有医院、科室、专家及挂号入口均严格锚定公开知识库，禁止编造</p>
+          </div>
+        </div>
+        <div id="rec-list" class="rec-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 3：真实知识库 ==================== -->
+    <section id="view-kb" class="view">
+      <div class="card">
+        <div class="panel-header">
+          <div>
+            <div class="section-eyebrow">GROUNDED KNOWLEDGE BASE</div>
+            <h2>北医三院 × 海淀医院公开知识库</h2>
+            <p class="muted" id="kb-meta-desc">加载中…</p>
+          </div>
+          <div class="kb-filters">
+            <button class="chip active" data-hospital="all">全部两院</button>
+            <button class="chip" data-hospital="puth">北京大学第三医院</button>
+            <button class="chip" data-hospital="haidian">北京市海淀医院</button>
+          </div>
+        </div>
+        <div id="kb-grid" class="kb-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 4：AI 评测看板 ==================== -->
+    <section id="view-eval" class="view">
+      <div class="card">
+        <div class="panel-header">
+          <div>
+            <div class="section-eyebrow">AUTOMATED EVALUATION</div>
+            <h2>AI 评测看板与 Bad Case 追踪</h2>
+            <p class="muted">覆盖常规分诊、王牌专科、医联体分流、口语化困难病例、隐蔽急诊红线及越界防御测试</p>
+          </div>
+          <span class="meta-badge" id="eval-timestamp">加载中…</span>
+        </div>
+
+        <div class="metrics-grid" id="eval-metrics"></div>
+
+        <div class="eval-section-head">
+          <h3>测试用例明细</h3>
+          <div class="kb-filters" id="eval-filters">
+            <button class="chip active" data-filter="all">全部用例</button>
+            <button class="chip" data-filter="fail">仅看 Bad Cases</button>
+            <button class="chip" data-filter="hard">仅看困难/口语用例</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="eval-table">
+            <thead>
+              <tr>
+                <th style="width:76px;">ID</th>
+                <th style="width:155px;">测试维度</th>
+                <th>模拟患者输入</th>
+                <th style="width:180px;">预期结果</th>
+                <th style="width:220px;">实际输出</th>
+                <th style="width:68px;">结果</th>
+              </tr>
+            </thead>
+            <tbody id="eval-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 急诊红线拦截弹窗 ==================== -->
+  <div id="emergency-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-box modal-danger">
+      <div class="modal-eyebrow-danger">EMERGENCY RED FLAG</div>
+      <div class="modal-title">急诊红线安全预警</div>
+      <div id="emergency-modal-body" class="modal-body"></div>
+      <div class="modal-actions">
+        <a href="tel:120" class="btn-danger">立即拨打 120</a>
+        <button class="btn-outline" id="close-emergency-modal">我已知晓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 真实挂号指引与跳转弹窗 ==================== -->
+  <div id="booking-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-box">
+      <div class="section-eyebrow">OFFICIAL REGISTRATION</div>
+      <div class="modal-title" id="booking-modal-title">官方挂号指引</div>
+      <div id="booking-modal-body" class="modal-body"></div>
+      <div class="modal-actions" id="booking-modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- ==================== API 配置弹窗 ==================== -->
+  <div id="api-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-box">
+      <div class="section-eyebrow">MODEL CONFIGURATION</div>
+      <div class="modal-title">配置大模型 API（OpenAI 兼容协议）</div>
+      <p class="muted small">
+        填入兼容 API Key 即可切换至真实大模型驱动；Key 仅保存于您本地浏览器的 <code>localStorage</code>。
+      </p>
+      <div class="preset-row">
+        <button class="chip" type="button" id="preset-zhipu">智谱 GLM-5.3-Flash</button>
+        <button class="chip" type="button" id="preset-deepseek">DeepSeek-Chat</button>
+        <button class="chip" type="button" id="preset-qwen">通义千问 Qwen-Plus</button>
+      </div>
+      <form id="api-form" class="form-stack">
+        <label>
+          <span>Base URL</span>
+          <input type="text" id="cfg-base-url" placeholder="https://open.bigmodel.cn/api/paas/v4" />
+        </label>
+        <label>
+          <span>Model 名称</span>
+          <input type="text" id="cfg-model" placeholder="glm-5.3-flash" />
+        </label>
+        <label>
+          <span>API Key（留空则使用服务端 .env 或本地 RAG 模式）</span>
+          <input type="password" id="cfg-api-key" placeholder="输入 API Key" />
+        </label>
+        <div id="api-test-status" class="muted small hidden" style="padding:8px 10px;border-radius:6px;background:#f9fafb;border:1px solid #e5e7eb;"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="btn-clear-api">清除配置</button>
+          <button type="button" class="btn-outline" id="btn-test-api">测试连接</button>
+          <button type="button" class="btn-outline" id="close-api-modal">取消</button>
+          <button type="submit" class="btn-primary">保存并生效</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- 手机端原生小程序风格底部 Tab 栏（<=768px 自动显示） -->
+  <nav class="mobile-tabbar" aria-label="移动端主导航">
+    <button class="mobile-tab active" data-tab="chat">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+      </svg>
+      <span>问诊</span>
+    </button>
+    <button class="mobile-tab" data-tab="report">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="8" y1="13" x2="16" y2="13"/>
+        <line x1="8" y1="17" x2="13" y2="17"/>
+      </svg>
+      <span>摘要分诊</span>
+    </button>
+    <button class="mobile-tab" data-tab="kb">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 21h18"/>
+        <path d="M5 21V7l7-4 7 4v14"/>
+        <path d="M9 12h6"/>
+        <path d="M12 9v6"/>
+      </svg>
+      <span>知识库</span>
+    </button>
+    <button class="mobile-tab" data-tab="eval">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="20" x2="18" y2="10"/>
+        <line x1="12" y1="20" x2="12" y2="4"/>
+        <line x1="6" y1="20" x2="6" y2="14"/>
+      </svg>
+      <span>AI 评测</span>
+    </button>
+  </nav>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
