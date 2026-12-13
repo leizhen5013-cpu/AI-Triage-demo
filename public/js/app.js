@@ -12,7 +12,31 @@
     evalReport: null,
     serverHealth: null,
     loading: false,
+    pmMode: false,
   };
+
+  function setPmMode(enabled, notify = false) {
+    state.pmMode = Boolean(enabled);
+    document.body.classList.toggle("pm-mode", state.pmMode);
+    const toggleBtn = $("#btn-toggle-pm");
+    if (toggleBtn) {
+      toggleBtn.textContent = state.pmMode ? "退出 PM 视角" : "PM 视角";
+    }
+    // 退出 PM 视角时，如果停留在知识库或评测页，自动切回问诊页
+    if (!state.pmMode) {
+      const activeView = $(".view.active")?.id;
+      if (activeView === "view-kb" || activeView === "view-eval") {
+        switchTab("chat");
+      }
+    }
+    if (notify) {
+      showToast(
+        state.pmMode
+          ? "已切换至 PM 评审视角（可查看知识库、AI 评测与解耦日志）"
+          : "已切回纯净患者体验视角"
+      );
+    }
+  }
 
   function getSavedLlmConfig() {
     try {
@@ -341,7 +365,7 @@
     if (!intentEl) {
       intentEl = document.createElement("div");
       intentEl.id = "intent-audit-line";
-      intentEl.className = "source-note";
+      intentEl.className = "source-note pm-only";
       $("#alliance-summary").parentNode.appendChild(intentEl);
     }
     intentEl.textContent = intentParts.join(" · ");
@@ -620,6 +644,11 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab))
     );
 
+    const pmToggle = $("#btn-toggle-pm");
+    if (pmToggle) {
+      pmToggle.addEventListener("click", () => setPmMode(!state.pmMode, true));
+    }
+
     $("#btn-reset-chat").addEventListener("click", resetChat);
     $("#btn-back-chat").addEventListener("click", () => switchTab("chat"));
     $("#btn-generate-triage").addEventListener("click", generateTriageReport);
@@ -760,6 +789,9 @@
   }
 
   bindEvents();
+  // 默认纯净患者模式；链接带 ?mode=pm 时自动开启 PM 作品集评审视角
+  const initPm = new URLSearchParams(window.location.search).get("mode") === "pm";
+  setPmMode(initPm, false);
   resetChat();
   checkHealth();
 })();

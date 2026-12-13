@@ -31,16 +31,19 @@
       <nav class="nav-tabs" aria-label="主导航">
         <button class="nav-tab active" data-tab="chat">诊前问诊</button>
         <button class="nav-tab" data-tab="report" id="tab-report-btn">摘要与分诊</button>
-        <button class="nav-tab" data-tab="kb">医院知识库</button>
-        <button class="nav-tab" data-tab="eval">AI 评测</button>
+        <button class="nav-tab pm-only" data-tab="kb">医院知识库</button>
+        <button class="nav-tab pm-only" data-tab="eval">AI 评测</button>
       </nav>
 
       <div class="topbar-actions">
-        <span class="engine-status" id="engine-pill">
+        <span class="engine-status pm-only" id="engine-pill">
           <span class="status-dot"></span>
           <span class="status-text">检测中</span>
         </span>
-        <button class="btn-outline btn-sm" id="open-api-modal">模型配置</button>
+        <button class="btn-outline btn-sm pm-only" id="open-api-modal">模型配置</button>
+        <button class="btn-ghost btn-sm pm-toggle-btn" id="btn-toggle-pm" title="切换 PM 作品集审视视角（查看知识库、AI 评测与模型配置）">
+          PM 视角
+        </button>
       </div>
     </div>
   </header>
@@ -189,8 +192,8 @@
         <!-- 医联体分级策略 -->
         <div class="card alliance-card">
           <div class="alliance-header">
-            <div class="section-eyebrow" style="margin:0;">ALLIANCE TRIAGE RATIONALE</div>
-            <span class="muted tiny" id="report-mode-badge"></span>
+            <div class="section-eyebrow" style="margin:0;">医联体分级建议</div>
+            <span class="muted tiny pm-only" id="report-mode-badge"></span>
           </div>
           <p id="alliance-summary"></p>
         </div>
@@ -348,7 +351,7 @@
       </svg>
       <span>摘要分诊</span>
     </button>
-    <button class="mobile-tab" data-tab="kb">
+    <button class="mobile-tab pm-only" data-tab="kb">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 21h18"/>
         <path d="M5 21V7l7-4 7 4v14"/>
@@ -357,7 +360,7 @@
       </svg>
       <span>知识库</span>
     </button>
-    <button class="mobile-tab" data-tab="eval">
+    <button class="mobile-tab pm-only" data-tab="eval">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <line x1="18" y1="20" x2="18" y2="10"/>
         <line x1="12" y1="20" x2="12" y2="4"/>

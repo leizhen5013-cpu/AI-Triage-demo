@@ -206,6 +206,26 @@ html, body {
   display: none !important;
 }
 
+/* ==================== 患者纯净模式 vs PM 作品集审视模式 ==================== */
+body:not(.pm-mode) .pm-only,
+body:not(.pm-mode) .msg-meta {
+  display: none !important;
+}
+
+.pm-toggle-btn {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+body.pm-mode .pm-toggle-btn {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
 /* ==================== 卡片与排版 ==================== */
 .card {
   background: var(--surface);
@@ -1185,10 +1205,9 @@ h3 {
     font-size: 13px;
   }
 
-  /* 底部原生小程序风格导航栏 */
+  /* 底部原生小程序风格导航栏（患者模式2格，PM模式4格） */
   .mobile-tabbar {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    display: flex;
     position: fixed;
     left: 0;
     right: 0;
@@ -1201,6 +1220,7 @@ h3 {
   }
 
   .mobile-tab {
+    flex: 1;
     border: none;
     background: transparent;
     display: flex;
