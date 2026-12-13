@@ -233,33 +233,36 @@
       <div class="card">
         <div class="panel-header">
           <div>
-            <div class="section-eyebrow">AUTOMATED EVALUATION</div>
-            <h2>AI 评测看板与 Bad Case 追踪</h2>
-            <p class="muted">覆盖常规分诊、王牌专科、医联体分流、口语化困难病例、隐蔽急诊红线及越界防御测试</p>
+            <div class="section-eyebrow">AUTOMATED EVALUATION · ANTI-OVERFITTING SPLIT</div>
+            <h2>100 题分层 AI 评测看板（Dev vs Hold-out 盲测）</h2>
+            <p class="muted" id="eval-method-note">为防止面向测试集过拟合，物理拆分为 70 题开发回归集（Dev）与 30 题独立盲测集（Hold-out），每题附临床标注依据与灰区合理科室集合</p>
           </div>
           <span class="meta-badge" id="eval-timestamp">加载中…</span>
         </div>
 
-        <div class="metrics-grid" id="eval-metrics"></div>
+        <div class="split-compare-grid" id="eval-split-compare"></div>
+
+        <div class="metrics-grid" id="eval-metrics" style="margin-top:16px;"></div>
 
         <div class="eval-section-head">
-          <h3>测试用例明细</h3>
+          <h3>测试用例明细与标注依据</h3>
           <div class="kb-filters" id="eval-filters">
-            <button class="chip active" data-filter="all">全部用例</button>
+            <button class="chip active" data-filter="all">全部 100 题</button>
+            <button class="chip" data-filter="holdout">Hold-out 盲测集 (30)</button>
+            <button class="chip" data-filter="dev">Dev 回归集 (70)</button>
             <button class="chip" data-filter="fail">仅看 Bad Cases</button>
-            <button class="chip" data-filter="hard">仅看困难/口语用例</button>
           </div>
         </div>
         <div class="table-wrap">
           <table class="eval-table">
             <thead>
               <tr>
-                <th style="width:76px;">ID</th>
-                <th style="width:155px;">测试维度</th>
-                <th>模拟患者输入</th>
-                <th style="width:180px;">预期结果</th>
-                <th style="width:220px;">实际输出</th>
-                <th style="width:68px;">结果</th>
+                <th style="width:92px;">ID / 分集</th>
+                <th style="width:145px;">测试维度</th>
+                <th>模拟患者输入与临床标注依据</th>
+                <th style="width:165px;">预期合理集合</th>
+                <th style="width:210px;">系统实际输出</th>
+                <th style="width:64px;">结果</th>
               </tr>
             </thead>
             <tbody id="eval-tbody"></tbody>

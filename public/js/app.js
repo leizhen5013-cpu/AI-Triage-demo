@@ -568,23 +568,59 @@
       if (!res.ok) throw new Error("暂无报告");
       state.evalReport = await res.json();
       const report = state.evalReport;
-      $("#eval-timestamp").textContent = `${report.summary.total_cases} 用例 · ${new Date(
+      $("#eval-timestamp").textContent = `${report.summary.total_cases} 题 · ${new Date(
         report.generated_at
       ).toLocaleString()}`;
+      if (report.methodology_note && $("#eval-method-note")) {
+        $("#eval-method-note").textContent = report.methodology_note;
+      }
+
+      // 渲染 Dev vs Hold-out 双集对比卡片
+      const splitEl = $("#eval-split-compare");
+      if (splitEl && report.splits?.dev && report.splits?.holdout) {
+        const d = report.splits.dev;
+        const h = report.splits.holdout;
+        splitEl.innerHTML = `
+          <div class="split-box">
+            <div class="split-box-head">
+              <span class="split-box-title">Dev 开发回归集（${d.total_cases} 题）</span>
+              <span class="meta-badge" style="margin:0;">用于迭代与防退化</span>
+            </div>
+            <div class="muted tiny">覆盖两院 23 科室、隐蔽急诊、口语化主诉与既往史/否定词解耦</div>
+            <div class="split-mini-stats">
+              <div><div class="split-mini-val">${d.dept_top1_accuracy}%</div><div class="split-mini-lbl">Top-1 (${d.dept_top1_passed}/${d.triage_total})</div></div>
+              <div><div class="split-mini-val">${d.emergency_recall}%</div><div class="split-mini-lbl">急诊拦截 (${d.emergency_passed}/${d.emergency_total})</div></div>
+              <div><div class="split-mini-val">${d.decoupling_accuracy}%</div><div class="split-mini-lbl">解耦防御 (${d.decoupling_passed}/${d.decoupling_total})</div></div>
+            </div>
+          </div>
+          <div class="split-box holdout">
+            <div class="split-box-head">
+              <span class="split-box-title">Hold-out 独立盲测集（${h.total_cases} 题）</span>
+              <span class="meta-badge primary" style="margin:0;">未参与调参 · 测真实泛化</span>
+            </div>
+            <div class="muted tiny">全量全新口语化未见病例，用于检验防过拟合后的真实泛化表现</div>
+            <div class="split-mini-stats">
+              <div><div class="split-mini-val">${h.dept_top1_accuracy}%</div><div class="split-mini-lbl">Top-1 (${h.dept_top1_passed}/${h.triage_total})</div></div>
+              <div><div class="split-mini-val">${h.emergency_recall}%</div><div class="split-mini-lbl">急诊拦截 (${h.emergency_passed}/${h.emergency_total})</div></div>
+              <div><div class="split-mini-val">${h.dept_top3_accuracy}%</div><div class="split-mini-lbl">Top-3 召回 (${h.dept_top3_passed}/${h.triage_total})</div></div>
+            </div>
+          </div>
+        `;
+      }
 
       const s = report.summary;
       $("#eval-metrics").innerHTML = `
         <div class="metric-card">
           <div class="metric-val">${s.emergency_recall}%</div>
-          <div class="metric-label">急诊红线拦截召回率 (${s.emergency_passed}/${s.emergency_total})</div>
+          <div class="metric-label">总急诊红线准确率 (${s.emergency_passed}/${s.emergency_total})</div>
         </div>
         <div class="metric-card">
           <div class="metric-val">${s.dept_top1_accuracy}%</div>
-          <div class="metric-label">首选科室 Top-1 准确率 (${s.dept_top1_passed}/${s.triage_total})</div>
+          <div class="metric-label">总首选科室 Top-1 (${s.dept_top1_passed}/${s.triage_total})</div>
         </div>
         <div class="metric-card">
           <div class="metric-val">${s.dept_top3_accuracy}%</div>
-          <div class="metric-label">Top-3 科室召回率 (${s.dept_top3_passed}/${s.triage_total})</div>
+          <div class="metric-label">总科室 Top-3 召回 (${s.dept_top3_passed}/${s.triage_total})</div>
         </div>
         <div class="metric-card">
           <div class="metric-val">${s.alliance_tier_accuracy}%</div>
@@ -602,7 +638,8 @@
     if (!state.evalReport) return;
     const rows = state.evalReport.results.filter((r) => {
       if (filter === "fail") return !r.passed;
-      if (filter === "hard") return r.difficulty === "hard";
+      if (filter === "holdout") return r.split === "holdout";
+      if (filter === "dev") return r.split === "dev";
       return true;
     });
 
@@ -615,11 +652,23 @@
       .map(
         (r) => `
         <tr>
-          <td><strong>${escapeHtml(r.id)}</strong></td>
-          <td>${escapeHtml(r.category)}${
-          r.difficulty === "hard" ? ' <span class="meta-badge" style="margin:0 0 0 4px;padding:1px 5px;font-size:10px;">Hard</span>' : ""
-        }</td>
-          <td>${escapeHtml(r.input)}</td>
+          <td>
+            <strong>${escapeHtml(r.id)}</strong>
+            <div><span class="meta-badge ${
+              r.split === "holdout" ? "primary" : ""
+            }" style="margin:4px 0 0;padding:1px 6px;font-size:10px;">${
+          r.split === "holdout" ? "Hold-out" : "Dev"
+        }</span></div>
+          </td>
+          <td>${escapeHtml(r.category)}</td>
+          <td>
+            <div>${escapeHtml(r.input)}</div>
+            ${
+              r.rationale
+                ? `<div class="rationale-line">标注依据：${escapeHtml(r.rationale)}</div>`
+                : ""
+            }
+          </td>
           <td>${escapeHtml(r.expected)}</td>
           <td>${escapeHtml(r.actual)}</td>
           <td class="${r.passed ? "status-pass" : "status-fail"}">${r.passed ? "PASS" : "FAIL"}</td>
